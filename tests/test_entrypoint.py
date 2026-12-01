@@ -976,6 +976,10 @@ class MainFlowTests(unittest.TestCase):
         self.assertEqual((out / "demo-esp32.ota.bin").read_bytes(), b"ota")
         self.assertEqual((out / "demo-esp32.elf").read_bytes(), b"elf")
         manifest = self._manifest("demo-esp32")
+        self.assertEqual(
+            manifest["$schema"],
+            "https://esphome.github.io/esp-web-tools/manifest.schema.json",
+        )
         self.assertEqual(manifest["name"], "vendor.widget")
         self.assertEqual(manifest["version"], "1.2.3")
         build = manifest["builds"][0]

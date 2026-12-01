@@ -232,7 +232,9 @@ class Config:
             return build_dir / "zephyr" / "app_update.bin"
         return build_dir / "firmware.ota.bin"
 
-    def extra_artifacts(self, build_dir: Path, file_base: Path) -> list[tuple[Path, Path]]:
+    def extra_artifacts(
+        self, build_dir: Path, file_base: Path
+    ) -> list[tuple[Path, Path]]:
         """Get additional (source, destination) artifacts to copy if present."""
         if self.platform == "nrf52":
             return [
@@ -322,7 +324,9 @@ def parse_config(config_dict: dict[str, Any]) -> tuple[Config | None, int]:
     ), 0
 
 
-def get_config(filename: Path, outputs_file: str | None, substitution_args: list[str]) -> tuple[Config | None, int]:
+def get_config(
+    filename: Path, outputs_file: str | None, substitution_args: list[str]
+) -> tuple[Config | None, int]:
     """Run `esphome config` and parse the validated YAML into a Config."""
     print("::group::Get config", flush=True)
     try:
@@ -360,7 +364,9 @@ def get_config(filename: Path, outputs_file: str | None, substitution_args: list
     return config, 0
 
 
-def get_idedata(filename: Path, substitution_args: list[str]) -> tuple[dict[str, Any] | None, int]:
+def get_idedata(
+    filename: Path, substitution_args: list[str]
+) -> tuple[dict[str, Any] | None, int]:
     """Get the IDEData."""
     print("::group::Get IDEData", flush=True)
     try:
@@ -388,9 +394,7 @@ def get_build_dir_from_storage(filename: Path) -> tuple[Path | None, int]:
     located via the storage JSON that `esphome compile` writes.
     """
     print("::group::Get build directory", flush=True)
-    data_dir = Path(
-        os.environ.get("ESPHOME_DATA_DIR", filename.parent / ".esphome")
-    )
+    data_dir = Path(os.environ.get("ESPHOME_DATA_DIR", filename.parent / ".esphome"))
     storage_file = data_dir / "storage" / f"{filename.name}.json"
     try:
         with open(storage_file, encoding="utf-8") as f:
@@ -439,14 +443,23 @@ class BuildManifest(TypedDict):
     parts: NotRequired[list[ManifestPart]]
 
 
-class CompleteManifest(TypedDict):
-    """A complete esp-web-tools manifest."""
+MANIFEST_SCHEMA_URL: str = (
+    "https://esphome.github.io/esp-web-tools/manifest.schema.json"
+)
 
-    name: str
-    version: str
-    home_assistant_domain: str
-    new_install_prompt_erase: bool
-    builds: list[BuildManifest]
+# A complete esp-web-tools manifest. "$schema" is not a valid Python
+# identifier, so this uses the functional TypedDict syntax.
+CompleteManifest = TypedDict(
+    "CompleteManifest",
+    {
+        "$schema": str,
+        "name": str,
+        "version": str,
+        "home_assistant_domain": str,
+        "new_install_prompt_erase": bool,
+        "builds": list[BuildManifest],
+    },
+)
 
 
 def generate_manifest_part(
@@ -613,6 +626,7 @@ def main(argv: list[str]) -> int:
     manifest: BuildManifest | CompleteManifest = build_manifest
     if args.complete_manifest:
         manifest = {
+            "$schema": MANIFEST_SCHEMA_URL,
             "name": config.project_name or config.friendly_name or config.original_name,
             "version": config.project_version or esphome_version,
             "home_assistant_domain": "esphome",

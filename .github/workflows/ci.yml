@@ -142,6 +142,11 @@ jobs:
             -f tests/${{ matrix.manifest }}-manifest-template.json > /tmp/manifest.json
           diff <(jq --sort-keys . /tmp/manifest.json) <(jq --sort-keys . manifest.json)
 
+      - name: Validate manifest against the esp-web-tools schema
+        env:
+          MANIFEST_TYPE: ${{ matrix.manifest }}
+        run: script/validate-manifest-schema manifest.json
+
   build-platforms:
     name: ${{ matrix.platform }} / esphome:${{ matrix.esphome-version }}
     runs-on: ubuntu-24.04
@@ -337,3 +342,7 @@ jobs:
             --arg factory_sha256 "$(sha256sum test-substitutions-esp32.factory.bin | head -c 64)" \
             -f tests/${{ matrix.manifest }}-substitutions-manifest-template.json > /tmp/manifest.json
           diff <(jq --sort-keys . /tmp/manifest.json) <(jq --sort-keys . manifest.json)
+      - name: Validate manifest against the esp-web-tools schema
+        env:
+          MANIFEST_TYPE: ${{ matrix.manifest }}
+        run: script/validate-manifest-schema manifest.json
