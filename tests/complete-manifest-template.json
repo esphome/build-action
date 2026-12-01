@@ -1,4 +1,5 @@
 {
+  "$schema": "https://esphome.github.io/esp-web-tools/manifest.schema.json",
   "name": "esphome.example-project",
   "version": "3.5.0",
   "home_assistant_domain": "esphome",

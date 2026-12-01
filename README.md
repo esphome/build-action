@@ -71,7 +71,7 @@ This action will output a folder named with the output `name` containing the fir
 files for the platform along with:
 
 - `manifest.json`
-  - If `complete-manifest` is set to `true` then this file is directly usable by esp-web-tools.
+  - If `complete-manifest` is set to `true` then this file is directly usable by esp-web-tools. It references the [esp-web-tools manifest schema](https://esphome.github.io/esp-web-tools/manifest.schema.json) through its `$schema` key.
   - Otherwise, this goes into the `builds` section of an esp-web-tools manifest.json.
 - `{name}.elf` - The ELF file with debug symbols for the built firmware.
 
