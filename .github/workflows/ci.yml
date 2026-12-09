@@ -42,7 +42,9 @@ jobs:
           - ubuntu-24.04-arm
     steps:
       - name: Checkout
-        uses: actions/checkout@v4.2.2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
       - name: Run action
         uses: ./
         id: esphome-build
@@ -53,9 +55,12 @@ jobs:
           release-url: "https://github.com/esphome/build-action"
           complete-manifest: ${{ matrix.manifest == 'complete' }}
       - name: Write version to file
-        run: echo ${{ steps.esphome-build.outputs.version }} > ${{ steps.esphome-build.outputs.name }}/version
+        env:
+          BUILD_VERSION: ${{ steps.esphome-build.outputs.version }}
+          BUILD_NAME: ${{ steps.esphome-build.outputs.name }}
+        run: echo "$BUILD_VERSION" > "$BUILD_NAME/version"
       - name: Upload ESPHome binary
-        uses: actions/upload-artifact@v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: build-output-files-${{ matrix.esphome-version }}-${{ matrix.manifest }}-${{ matrix.os }}
           path: ${{ steps.esphome-build.outputs.name }}
@@ -80,9 +85,11 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4.2.2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
       - name: Download files
-        uses: actions/download-artifact@v4.2.1
+        uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e # v4.2.1
         with:
           name: build-output-files-${{ matrix.esphome-version }}-${{ matrix.manifest }}-${{ matrix.os }}
 
@@ -92,6 +99,8 @@ jobs:
           tree
 
       - name: Validate json file matches ${{ matrix.manifest }} manifest-template.json
+        env:
+          MANIFEST_KIND: ${{ matrix.manifest }}
         run: |
-          jq -n --arg md5 "$(md5sum test-esp32.ota.bin | head -c 32)" -f tests/${{ matrix.manifest }}-manifest-template.json > /tmp/manifest.json
+          jq -n --arg md5 "$(md5sum test-esp32.ota.bin | head -c 32)" -f "tests/${MANIFEST_KIND}-manifest-template.json" > /tmp/manifest.json
           diff <(jq --sort-keys . /tmp/manifest.json) <(jq --sort-keys . manifest.json)

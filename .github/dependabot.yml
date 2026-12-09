@@ -12,6 +12,7 @@ updates:
           - "docker/setup-qemu-action"
           - "docker/login-action"
           - "docker/setup-buildx-action"
+          - "docker/build-push-action"
       artifacts:
         applies-to: version-updates
         patterns:

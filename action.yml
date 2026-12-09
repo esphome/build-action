@@ -51,9 +51,9 @@ runs:
   using: composite
   steps:
     - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v3.11.1
+      uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
     - name: Build ESPHome image
-      uses: docker/build-push-action@v6.15.0
+      uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
       env:
         DOCKER_BUILD_SUMMARY: false
         DOCKER_BUILD_RECORD_UPLOAD: false
@@ -65,11 +65,17 @@ runs:
     - name: Run container
       shell: bash
       id: build-step
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_YAML_FILE: ${{ inputs.yaml-file }}
+        INPUT_RELEASE_SUMMARY: ${{ inputs.release-summary }}
+        INPUT_RELEASE_URL: ${{ inputs.release-url }}
+        INPUT_COMPLETE_MANIFEST: ${{ inputs.complete-manifest }}
       run: |-
-        summary=$(cat <<'ENDOFSUMMARY'
-        ${{ inputs.release-summary }}
-        ENDOFSUMMARY
-        )
+        manifest_flag="--partial-manifest"
+        if [[ "${INPUT_COMPLETE_MANIFEST}" == "true" ]]; then
+          manifest_flag="--complete-manifest"
+        fi
 
         docker run --rm \
           --workdir /github/workspace \
@@ -77,12 +83,12 @@ runs:
           --user $(id -u):$(id -g) \
           -e HOME \
           -e CCACHE_DIR \
-          esphome:${{ inputs.version }} \
-            ${{ inputs.yaml-file }} \
-            --release-summary "$summary" \
-            --release-url "${{ inputs.release-url }}" \
+          "esphome:${INPUT_VERSION}" \
+            "${INPUT_YAML_FILE}" \
+            --release-summary "${INPUT_RELEASE_SUMMARY}" \
+            --release-url "${INPUT_RELEASE_URL}" \
             --outputs-file "$GITHUB_OUTPUT" \
-            ${{ inputs.complete-manifest == 'true' && '--complete-manifest' || '--partial-manifest' }}
+            "${manifest_flag}"
 
 branding:
   icon: "archive"

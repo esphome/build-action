@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -12,6 +13,29 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
+
+
+class _ESPHomeSafeLoader(yaml.SafeLoader):
+    """Safe YAML loader that preserves custom local ESPHome tags."""
+
+    yaml_multi_constructors = yaml.SafeLoader.yaml_multi_constructors.copy()
+
+
+yaml.add_multi_constructor(
+    "!", lambda _, t, n: f"!{t} {n.value}", Loader=_ESPHomeSafeLoader
+)
+
+
+def write_github_output(outputs_file: str | None, key: str, value: str) -> None:
+    """Write a key-value pair safely to GITHUB_OUTPUT."""
+    if not outputs_file:
+        return
+    with open(outputs_file, "a", encoding="utf-8") as output:
+        if "\n" in value or "\r" in value:
+            delimiter = f"GH_OUTPUT_{secrets.token_hex(16)}"
+            print(f"{key}<<{delimiter}\n{value}\n{delimiter}", file=output)
+        else:
+            print(f"{key}={value}", file=output)
 
 ESP32_CHIP_FAMILIES = {
     "ESP32": "ESP32",
@@ -74,9 +98,7 @@ def get_esphome_version(outputs_file: str | None) -> tuple[str, int]:
     version = version.decode("utf-8").strip()
     print(version)
     version = version.split(" ")[1].strip()
-    if outputs_file:
-        with open(outputs_file, "a", encoding="utf-8") as output:
-            print(f"esphome-version={version}", file=output)
+    write_github_output(outputs_file, "esphome-version", version)
     print("::endgroup::")
     return version, 0
 
@@ -133,15 +155,12 @@ def get_config(filename: Path, outputs_file: str | None) -> tuple[Config | None,
     config = config.decode("utf-8")
     print(config)
 
-    yaml.add_multi_constructor("", lambda _, t, n: t + " " + n.value)
-    config = yaml.load(config, Loader=yaml.FullLoader)
+    config = yaml.load(config, Loader=_ESPHomeSafeLoader)
 
     original_name = config["esphome"]["name"]
     friendly_name = config["esphome"].get("friendly_name")
 
-    if outputs_file:
-        with open(outputs_file, "a", encoding="utf-8") as output:
-            print(f"original-name={original_name}", file=output)
+    write_github_output(outputs_file, "original-name", str(original_name))
 
     platform = ""
     if "esp32" in config:
@@ -157,17 +176,13 @@ def get_config(filename: Path, outputs_file: str | None) -> tuple[Config | None,
     name = Path(filename).with_suffix("").name.replace("_", "-")
     name = f"{name}-{platform}"
 
-    if outputs_file:
-        with open(outputs_file, "a", encoding="utf-8") as output:
-            print(f"name={name}", file=output)
+    write_github_output(outputs_file, "name", name)
 
     if project_config := config["esphome"].get("project"):
         project_name = project_config["name"]
         project_version = project_config["version"]
-        if outputs_file:
-            with open(outputs_file, "a", encoding="utf-8") as output:
-                print(f"project-name={project_name}", file=output)
-                print(f"project-version={project_version}", file=output)
+        write_github_output(outputs_file, "project-name", str(project_name))
+        write_github_output(outputs_file, "project-version", str(project_version))
     else:
         project_name = None
         project_version = None
